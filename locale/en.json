@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Chat Apps",
+    "description": "Renders interactive mini apps (React/TSX, JavaScript or HTML) inside the chat transcript, and returns what the user does with them as chat messages."
+  }
+}

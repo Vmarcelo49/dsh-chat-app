@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "对话小程序",
+    "description": "在对话中渲染可交互的小程序（React/TSX、JavaScript 或 HTML），并把用户的操作作为消息返回给对话。"
+  }
+}

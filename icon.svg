@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Chat Apps">
+  <defs>
+    <linearGradient id="chat-app-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b5bdb"/>
+      <stop offset="1" stop-color="#12a594"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#chat-app-bg)"/>
+  <rect x="12" y="14" width="40" height="30" rx="5" fill="#f7faff"/>
+  <path d="M12 19a5 5 0 0 1 5-5h30a5 5 0 0 1 5 5v5H12z" fill="#0b1f33" opacity="0.14"/>
+  <circle cx="17.5" cy="19.5" r="1.7" fill="#0b1f33" opacity="0.45"/>
+  <circle cx="22.5" cy="19.5" r="1.7" fill="#0b1f33" opacity="0.28"/>
+  <rect x="18" y="32" width="5" height="8" rx="1.6" fill="#3b5bdb"/>
+  <rect x="26" y="28" width="5" height="12" rx="1.6" fill="#3b5bdb" opacity="0.72"/>
+  <rect x="34" y="24" width="5" height="16" rx="1.6" fill="#3b5bdb" opacity="0.48"/>
+  <circle cx="47" cy="47" r="10" fill="#f7faff"/>
+  <path d="M44.4 42.4l8.2 4.6-8.2 4.6z" fill="#0b1f33"/>
+</svg>
