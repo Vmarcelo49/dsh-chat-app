@@ -11,6 +11,12 @@ This is a feature inspired by ChatGPT's online chat, where the assistant can ans
 - `report(value)` from a user gesture becomes your next chat message, or a composer draft.
 - Cards blend into the conversation: same background, no enclosing border, with breathing room around titles.
 
+## Example
+
+A Flappy Bird clone, built by the model from a single `chat_app` call and played right inside the transcript:
+
+![A Flappy Bird clone running inside a DSH chat card](docs/flappy-bird-example.png)
+
 ## Install
 
 Requirements: DeepSeek Harness 0.2.3-alpha.3 or newer. Node.js 20+ is only needed to rebuild from source; the prebuilt artifacts need nothing.
