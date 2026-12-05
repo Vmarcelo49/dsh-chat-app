@@ -21,6 +21,7 @@ const DESCRIPTION = [
   'Use the user’s language, plain labels and units. Let the chat background show through; the host provides outer spacing. Use spacing and type for hierarchy, not an enclosing panel. Reserve accent color for meaning.',
   'Design for a 320px chat column: stack comparisons by criterion instead of squeezing prose into columns; let controls wrap and scale graphics fluidly. Keep labels readable in both themes. Use labeled native controls, visible keyboard focus and a cue besides color for selection.',
   'Keep exploration local. Only report a choice from an explicit user action labeled with its chat effect. The sandbox has no Host or filesystem access; keep the initial view deterministic for transcript replay.',
+  'For apps that return values, keep answers in component state and indexed options/results in arrays (objects have no length); handle completion before reading the next item, validate the final result, and pass a JSON-serializable value to report() from an explicit send button.',
 ].join(' ');
 
 const PARAMETERS = {
