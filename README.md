@@ -9,6 +9,7 @@ This is a feature inspired by ChatGPT's online chat, where the assistant can ans
 - No Host execution: authored code only ever runs in the browser frame.
 - The compiled program travels in the tool result `meta`, so the card replays from the session log after a reload.
 - `report(value)` from a user gesture becomes your next chat message, or a composer draft.
+- The app is a result in the conversation, not a work detail. You can use it with **Work details** set to **Compact**, without expanding the tool call.
 - Cards blend into the conversation: same background, no enclosing border, with breathing room around titles.
 
 ## Example

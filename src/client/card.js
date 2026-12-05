@@ -1,5 +1,5 @@
 /**
- * Client half of the chat app bundle: the keyed `chat_app` Tool view.
+ * Client half of the chat app bundle: the keyed Tool view and durable Chat node.
  *
  * One card per call. The card owns a sandboxed frame (opaque origin, scripts
  * only), keeps its height in sync, surfaces frame errors, and turns a reported
@@ -10,6 +10,7 @@
  */
 
 const APPLY_KEY = 'chat_app';
+const CHAT_NODE_KEY = 'chat-app';
 const FALLBACK_HEIGHT = 340;
 const MIN_HEIGHT = 120;
 const MAX_HEIGHT = 900;
@@ -158,6 +159,97 @@ function resultText(content) {
     .join('\n')
     .trim();
 }
+
+/** Whether a durable Tool result carries this plugin's complete render payload. */
+function isChatAppMeta(value) {
+  return value !== null && typeof value === 'object'
+    && value.v === 1
+    && typeof value.title === 'string'
+    && ['tsx', 'js', 'html'].includes(value.kind)
+    && typeof value.language === 'string'
+    && typeof value.source === 'string'
+    && typeof value.code === 'string'
+    && typeof value.height === 'number' && Number.isFinite(value.height)
+    && ['auto', 'draft', 'off'].includes(value.report);
+}
+
+/** Old persisted surface events predate the marker and are append-only by construction. */
+function isAppendOrLegacySurfaceEvent(event) {
+  return event.surfaceOp === undefined || event.surfaceOp === 'append';
+}
+
+function chatAppCallId(event) {
+  if (event.type === 'tool/call') return String(event.data.callId);
+  if (event.type === 'tool/result') return String(event.data.message?.source?.callId ?? '');
+  if (event.type === 'tool/ptc-dispatch-start' || event.type === 'tool/ptc-dispatch') {
+    return String(event.data.subCallId);
+  }
+  return '';
+}
+
+function hasCallId(event) {
+  return chatAppCallId(event) !== '';
+}
+
+function chatAppMetaFromEvent(event) {
+  if (event.type === 'tool/result') {
+    if (!isAppendOrLegacySurfaceEvent(event) || event.data.message?.isError === true) return undefined;
+    return isChatAppMeta(event.data.meta) && hasCallId(event) ? event.data.meta : undefined;
+  }
+  if (event.type === 'tool/ptc-dispatch') {
+    if (event.data.isError === true) return undefined;
+    return isChatAppMeta(event.data.meta) && hasCallId(event) ? event.data.meta : undefined;
+  }
+  return undefined;
+}
+
+/** Durable Conversation definition that replays successful Chat App payloads outside Work details. */
+const chatAppDefinition = {
+  kind: 'chat-app',
+  target: 'chat',
+  match: {
+    'tool/call': event => event.data.name === APPLY_KEY && hasCallId(event)
+      ? { id: String(event.data.callId), role: 'start' } : null,
+    'tool/result': event => chatAppMetaFromEvent(event) !== undefined
+      ? { id: chatAppCallId(event), role: 'start' } : null,
+    'tool/ptc-dispatch-start': event => event.data.name === APPLY_KEY && hasCallId(event)
+      ? { id: chatAppCallId(event), role: 'start' } : null,
+    'tool/ptc-dispatch': event => event.data.name === APPLY_KEY && hasCallId(event) && chatAppMetaFromEvent(event) !== undefined
+      ? { id: chatAppCallId(event), role: 'start' } : null,
+  },
+  start(_context, match) {
+    const event = match.event;
+    return {
+      name: event.type === 'tool/call' || event.type === 'tool/ptc-dispatch-start' || event.type === 'tool/ptc-dispatch'
+        ? event.data.name : undefined,
+      seq: event.seq,
+      time: event.time,
+      meta: chatAppMetaFromEvent(event),
+    };
+  },
+  update(context, match) {
+    const event = match.event;
+    const meta = chatAppMetaFromEvent(event);
+    if (meta === undefined || context.state.name !== undefined && context.state.name !== APPLY_KEY) return context.state;
+    return { ...context.state, name: APPLY_KEY, seq: event.seq, time: event.time, meta };
+  },
+  buildViewNode(context) {
+    const start = context.start;
+    const state = context.state;
+    if (start === undefined || state === undefined || !isChatAppMeta(state.meta)) return null;
+    return {
+      key: context.key,
+      kind: CHAT_NODE_KEY,
+      id: context.id,
+      target: 'chat',
+      anchorSeq: start.event.seq,
+      location: start.location,
+      groupTree: 'turn',
+      visibility: 'visible',
+      data: { meta: state.meta, time: state.time },
+    };
+  },
+};
 
 const styles = {
   card: {
@@ -421,6 +513,12 @@ function ChatAppCard(props) {
     );
   }
 
+  // The original Tool row remains inspectable, but it must not mount a second
+  // copy of the interactive frame after the durable Chat Node renders it.
+  if (props.transcriptNode !== true) {
+    return h('div', { className: 'dsh-chat-app__details', style: styles.pending }, 'Interactive app shown in the conversation.');
+  }
+
   return h('section', { ref: rootRef, className: 'dsh-chat-app', style: styles.card, 'aria-label': meta.title },
     h('style', null, CARD_CSS),
     runtimeError === '' ? null : h('div', { style: styles.banner, role: 'alert' }, runtimeError),
@@ -481,10 +579,28 @@ function ChatAppCard(props) {
   );
 }
 
+/** Adapt a durable Chat App Conversation Node to the existing card renderer. */
+function ChatAppNode(props) {
+  const node = props.node;
+  return h(ChatAppCard, {
+    ...props,
+    callId: node.id,
+    toolName: APPLY_KEY,
+    phase: 'result',
+    block: { meta: node.data.meta, isError: false, content: [] },
+    transcriptNode: true,
+  });
+}
+
 /** Client plugin body: one keyed Tool view. */
 function apply(ctx) {
+  ctx.uiConversation.events.register(chatAppDefinition);
   ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
     name: 'tool.call.toolview',
     key: APPLY_KEY,
   }, ChatAppCard));
+  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
+    name: 'conversation.chat.node',
+    key: CHAT_NODE_KEY,
+  }, ChatAppNode));
 }

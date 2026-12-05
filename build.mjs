@@ -49,7 +49,7 @@ window.__ModuleLoader__.load({
 \t\tconst h = React.createElement;
 \t\tconst RUNTIME = ${JSON.stringify(runtime)};
 ${card}
-\t\treturn { inject: ["slots"], apply: apply };
+\t\treturn { inject: ["uiConversation", "slots"], apply: apply };
 \t}
 });
 `;
